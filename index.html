@@ -478,18 +478,21 @@
   const MAIN = { id: 'main', name: 'RJ Mobile', ig: 'rjmobile.in', fb: 'rjmobile.in' };
   const CITIES = [
     { id: 'jaipur', name: 'RJ Mobile - Jaipur', ig: 'rjmobile.jaipur', fb: 'rjmobile.jaipur' },
+    { id: 'rajapark', name: 'RJ Mobile - Raja Park', ig: 'rjmobile.rajapark', fb: 'rjmobile.rajapark' },
     { id: 'churu', name: 'RJ Mobile - Churu', ig: 'rjmobile.churu', fb: 'rjmobile.churu' },
     { id: 'rajgarh', name: 'RJ Mobile - Rajgarh', ig: 'rjmobile.rajgarh', fb: 'rjmobile.rajgarh' }
   ]; // Churu / Rajgarh handles are assumed - change if different
+  const FOLLOW_EXTRA = [{ id: 'rajapark', label: 'Raja Park' }];   // own on/off chip in "Review and follow" (not a city, not mixed into Jaipur)
   const YT_URL = 'https://www.youtube.com/@rjmobileindia/shorts';
   const WA_URL = 'https://whatsapp.com/channel/0029VbCYXVB545v1l2Bme81S';
   /* Scope chip for "Review and follow": all | main | a city. URL params only pick the starting chip / limit which cities are offered. */
   const bpn0 = reviewParam;
-  const followSel = new Set(cityList.includes('all') ? [] : urlCities.length ? urlCities : (BRANCH_CITIES[bpn0] ? [bpn0] : ['main']));   // empty = All
+  const followSel = new Set(cityList.includes('all') ? [] : (urlCities.length || cityList.includes('rajapark')) ? [...urlCities, ...(cityList.includes('rajapark') ? ['rajapark'] : [])] : (BRANCH_CITIES[bpn0] ? [bpn0] : ['main']));   // empty = All
   // If ?review points at a branch whose city chip is not selected, select that city too so the branch can be pre-selected
   const reviewHit = bpn0 && !BRANCH_CITIES[bpn0] ? BRANCHES.find(b => b.review && (norm(b.id) === bpn0 || b.alias.some(a => norm(a) === bpn0) || norm(b.name) === bpn0)) : null;
-  if (reviewHit && followSel.size && !followSel.has(reviewHit.city)) followSel.delete('main'), followSel.add(reviewHit.city);
-  const accountsFor = () => { const all = !followSel.size; return [...(all || followSel.has('main') ? [MAIN] : []), ...CITIES.filter(c => scopeCities.includes(c.id) && (all || followSel.has(c.id)))]; };
+  if (reviewHit && reviewHit.id === 'rajapark' && followSel.size && !followSel.has('rajapark')) followSel.delete('main'), followSel.add('rajapark');
+  else if (reviewHit && followSel.size && !followSel.has(reviewHit.city)) followSel.delete('main'), followSel.add(reviewHit.city);
+  const accountsFor = () => { const all = !followSel.size; return [...(all || followSel.has('main') ? [MAIN] : []), ...CITIES.filter(c => (scopeCities.includes(c.id) || FOLLOW_EXTRA.some(e => e.id === c.id)) && (all || followSel.has(c.id)))]; };
   const ICONS = {
     ig: '<path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>',
     yt: '<path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>',
@@ -599,8 +602,9 @@
     const select = $('branch-select'), bpn = reviewParam;
     const first = reviewFirstLoad; reviewFirstLoad = false;
     const pickedCities = [...followSel].filter(k => BRANCH_CITIES[k]);
-    const inScope = c => scopeCities.includes(c) && (!pickedCities.length || pickedCities.includes(c));
-    const list = BRANCHES.filter(b => b.review && inScope(b.city)), soon = UPCOMING.filter(u => inScope(u.city));
+    const rpOn = followSel.has('rajapark');
+    const inScope = (c, id) => scopeCities.includes(c) && ((!pickedCities.length && !rpOn) || pickedCities.includes(c) || (rpOn && id === 'rajapark'));
+    const list = BRANCHES.filter(b => b.review && inScope(b.city, b.id)), soon = UPCOMING.filter(u => inScope(u.city));
     select.innerHTML = ''; $('manual').style.display = 'none'; $('soon').style.display = 'none';
     if (!list.length) {
       $('btn-review').hidden = true;
@@ -697,7 +701,7 @@
   buildDropdown();
   $('btn-review').addEventListener('click', doReview);
   function applyFollowScope() { renderSocial(); renderReviewBranches(); ddRefresh(); restoreDone(); }
-  makeChips('follow-chips', [{ id: 'all', label: 'All' }, { id: 'main', label: 'Main' }, ...scopeCities.map(k => ({ id: k, label: BRANCH_CITIES[k] }))], followSel, applyFollowScope);
+  makeChips('follow-chips', [{ id: 'all', label: 'All' }, { id: 'main', label: 'Main' }, ...scopeCities.map(k => ({ id: k, label: BRANCH_CITIES[k] })), ...FOLLOW_EXTRA], followSel, applyFollowScope);
   applyFollowScope();
   $('manual-go').addEventListener('click', () => openMaps(pendingUrl || (BRANCHES.find(b => b.id === $('branch-select').value) || {}).review));
   $('reset-btn').addEventListener('click', () => { doneState = {}; saveDone(doneState); $('manual').style.display = 'none'; restoreDone(); showToast('Progress has been reset'); });
