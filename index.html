@@ -267,12 +267,13 @@
     { id: 'vki6', phone: '8302793304', city: 'jaipur', name: 'VKI, Road No. 6', addr: 'Opposite CKS Hospital, Road No. 6, VKI, Jaipur', lat: 26.982277, lng: 75.771452, maps: 'https://maps.app.goo.gl/1hKXksoent3QnRTz9', review: 'https://g.page/r/CZbxO8pvx8u8EBM/review', alias: [] },
     { id: 'vki17', city: 'jaipur', name: 'VKI, Road No. 17', addr: 'Bhrigu Marg, Road No. 17, Vishwakarma Industrial Area, Jaipur', lat: 27.001164, lng: 75.794941, maps: 'https://maps.app.goo.gl/VCL5GzwvVGYJqTvq5', review: 'https://g.page/r/CQOTwy2wHbcVEBM/review', alias: [] },
     // Branch `phone` is optional (10 digits, used for Call + WhatsApp); none = default PHONE above.
-    // Raja Park: not open yet (soon: true) but fully functional. TODO: add lat/lng for distance; remove soon: true when it opens
-    { id: 'rajapark', city: 'jaipur', name: 'Raja Park', addr: 'Ram Gali Number 1, Panchwati Cir, Jaipur', soon: true, maps: 'https://maps.app.goo.gl/cAZBKAN9P61hs9rf6', review: 'https://g.page/r/Cc7AlQxnzMEZEBM/review', alias: ['raja park'] },
+    // TODO: add lat/lng for Raja Park and Churu so distance and "Nearest to you" work
+    { id: 'rajapark', city: 'jaipur', name: 'Raja Park', addr: 'Ram Gali Number 1, Panchwati Cir, Jaipur', maps: 'https://maps.app.goo.gl/cAZBKAN9P61hs9rf6', review: 'https://g.page/r/Cc7AlQxnzMEZEBM/review', alias: ['raja park'] },
     // TODO: lat/lng for Sadulpur are approximate - replace with exact coordinates from the Google Maps pin
-    { id: 'Sadulpur', city: 'rajgarh', name: 'Sadulpur', addr: 'Sadulpur, Rajgarh', lat: 28.632848, lng: 75.385881, maps: 'https://maps.app.goo.gl/vjGvBH382TWX2oBU8', review: 'https://g.page/r/CVu708z0OM1PEBM/review', alias: ['rajgarh'] }
+    { id: 'Sadulpur', city: 'rajgarh', name: 'Sadulpur', addr: 'Sadulpur, Rajgarh', lat: 28.632848, lng: 75.385881, maps: 'https://maps.app.goo.gl/vjGvBH382TWX2oBU8', review: 'https://g.page/r/CVu708z0OM1PEBM/review', alias: ['rajgarh'] },
+    { id: 'churu', city: 'churu', name: 'Churu', addr: 'Nai Sarak, In front of Mahaveer Plaza, Churu, Rajasthan 331001', maps: 'https://maps.app.goo.gl/3Z6kpYf4TnahkoMT7', review: 'https://g.page/r/CQo3wI9V64eCEBM/review', alias: [] }
   ];
-  const UPCOMING = [ { city: 'churu', name: 'Churu' } ];
+  const UPCOMING = [];   // branches that are not open yet: { city: 'churu', name: 'Churu' }
 
   /* ============ URL PARAMS ============
      ?city=all | jaipur | jaipur,churu  -> those cities come pre-selected in BOTH tabs (chips). Nothing is hidden or locked, the visitor can still change it. all or empty = All
@@ -603,7 +604,7 @@
     select.innerHTML = ''; $('manual').style.display = 'none'; $('soon').style.display = 'none';
     if (!list.length) {
       $('btn-review').hidden = true;
-      $('soon').innerHTML = '<strong>' + (soon.length ? soon.map(u => u.name).join(', ') + ' branch coming soon' : 'Branches coming soon') + '</strong><span>Reviews will open here once the branch is live. You can follow us on social media meanwhile.</span>';
+      $('soon').innerHTML = '<strong>' + (soon.length ? soon.map(u => u.name).join(', ') + ' branch coming soon' : 'Reviews opening shortly') + '</strong><span>The review link for this branch will be added soon. You can follow us on social media meanwhile.</span>';
       $('soon').style.display = 'block';
       return false;
     }
