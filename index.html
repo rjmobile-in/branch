@@ -287,7 +287,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
     /* ============ DIRECT REVIEW LINK ============
-     ?go=churu  -> us branch ke liye doReview chalega (review copy hoke Google review page khulega) */
+     ?go=churu  -> us branch ka "Copy & Open" button dikhega (tap par review copy hoke Google review page khulega) */
   const goParam = norm(params.get('go'));
   const goHit = goParam && BRANCHES.find(b =>
     b.review && [b.id, b.name, ...b.alias].some(v => norm(v) === goParam)
@@ -646,29 +646,30 @@
 
   let pendingUrl = '';
   const openMaps = url => { location.href = url; };   // same tab, so the Maps app or the logged-in browser handles it
-  // ?go= link par auto-copy block ho jaye to sirf ek "Copy & Open" button dikhta hai
+  // ?go= link par sirf ek "Copy & Open" button dikhta hai
   function showCopyOpen(text, url) {
     const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;';
+    box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;';
+    const logo = document.createElement('img');
+    logo.src = 'logo.png'; logo.alt = 'RJ Mobile'; logo.style.cssText = 'width:160px;max-width:60%;height:auto;';
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'primary'; btn.textContent = 'Copy & Open'; btn.style.maxWidth = '360px';
     btn.addEventListener('click', () => copyText(text).then(ok => {
+      setDone($('btn-review'), true);
       if (ok) openMaps(url);
-      else {   // tap ke baad bhi copy na ho to manual copy wala box
+      else {   // copy na ho to manual copy wala box
         box.remove(); pendingUrl = url; const ta = $('manual-text'); ta.value = text; $('manual').style.display = 'flex'; ta.focus(); ta.select();
       }
     }));
-    box.appendChild(btn); document.body.appendChild(box);
+    box.appendChild(logo); box.appendChild(btn); document.body.appendChild(box);
   }
-  function doReview(target) {
-    // target = branch object (?go= se). Button click par event aata hai, tab dropdown wali branch li jati hai.
-    const el = $('btn-review'), branch = target && target.review ? target : BRANCHES.find(b => b.id === $('branch-select').value);
+  function doReview() {
+    const el = $('btn-review'), branch = BRANCHES.find(b => b.id === $('branch-select').value);
     if (!branch) return;
     const text = pickReview(branch); $('manual').style.display = 'none';
     copyText(text).then(ok => {
       setDone(el, true);
       if (ok) { showToast('Review copied. Paste it on Google Maps.'); setTimeout(() => openMaps(branch.review), 700); }
-      else if (target && target.review) showCopyOpen(text, branch.review);
       else {
         pendingUrl = branch.review; const ta = $('manual-text'); ta.value = text; $('manual').style.display = 'flex';
         ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch (e) {}
@@ -734,7 +735,7 @@
   if (openConnect) selectTab('connect');
   if (goHit) {
     selectTab('connect');
-    // go param URL se hata do, taaki Maps se Back aane par dobara na chale
+    // go param URL se hata do, taaki reload par button screen dobara na aaye
     try {
       const q = new URLSearchParams(location.search);
       q.delete('go');
@@ -743,7 +744,7 @@
     } catch (e) {}
     $('branch-select').value = goHit.id;
     ddRefresh();
-    doReview(goHit);
+    showCopyOpen(pickReview(goHit), goHit.review);
   }
   window.addEventListener('pageshow', e => { if (e.persisted) { doneState = loadDone(); restoreDone(); renderBranches(); } });
 </script>
