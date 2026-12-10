@@ -287,15 +287,11 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
     /* ============ DIRECT REVIEW LINK ============
-     ?go=churu  -> us branch ka Google review page seedha khulega */
+     ?go=churu  -> us branch ke liye doReview chalega (review copy hoke Google review page khulega) */
   const goParam = norm(params.get('go'));
   const goHit = goParam && BRANCHES.find(b =>
     b.review && [b.id, b.name, ...b.alias].some(v => norm(v) === goParam)
   );
-
-  if (goHit) {
-    location.replace(goHit.review);
-  }
 
   /* City chips (multi-select). `sel` is a Set; empty set = "All". Tapping All clears the set,
      tapping any other chip toggles it, and selecting every chip is the same as All. Returns a repaint function. */
@@ -650,8 +646,9 @@
 
   let pendingUrl = '';
   const openMaps = url => { location.href = url; };   // same tab, so the Maps app or the logged-in browser handles it
-  function doReview() {
-    const el = $('btn-review'), branch = BRANCHES.find(b => b.id === $('branch-select').value);
+  function doReview(target) {
+    // target = branch object (?go= se). Button click par event aata hai, tab dropdown wali branch li jati hai.
+    const el = $('btn-review'), branch = target && target.review ? target : BRANCHES.find(b => b.id === $('branch-select').value);
     if (!branch) return;
     const text = pickReview(branch); $('manual').style.display = 'none';
     copyText(text).then(ok => {
@@ -720,6 +717,19 @@
   const socialOn = ['true', '1', 'yes', 'y', 'on'].includes((params.get('social') || '').trim().toLowerCase());
   const openConnect = params.has('social') ? socialOn : (tabParam === 'connect' || (tabParam !== 'branches' && location.hash === '#connect'));
   if (openConnect) selectTab('connect');
+  if (goHit) {
+    selectTab('connect');
+    // go param URL se hata do, taaki Maps se Back aane par dobara na chale
+    try {
+      const q = new URLSearchParams(location.search);
+      q.delete('go');
+      const qs = q.toString().replace(/%2C/gi, ',');
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    } catch (e) {}
+    $('branch-select').value = goHit.id;
+    ddRefresh();
+    doReview(goHit);
+  }
   window.addEventListener('pageshow', e => { if (e.persisted) { doneState = loadDone(); restoreDone(); renderBranches(); } });
 </script>
 </body>
