@@ -647,20 +647,23 @@
   let pendingUrl = '';
   const openMaps = url => { location.href = url; };   // same tab, so the Maps app or the logged-in browser handles it
   // ?go= link par sirf ek "Copy & Open" button dikhta hai
-  function showCopyOpen(text, url) {
+  function showCopyOpen(branch) {
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;';
     const logo = document.createElement('img');
     logo.src = 'logo.png'; logo.alt = 'RJ Mobile'; logo.style.cssText = 'width:160px;max-width:60%;height:auto;';
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'primary'; btn.textContent = 'Copy & Open'; btn.style.maxWidth = '360px';
-    btn.addEventListener('click', () => copyText(text).then(ok => {
+    btn.addEventListener('click', () => {
+      const text = pickReview(branch), url = branch.review;   // har tap par naya review
+      copyText(text).then(ok => {
       setDone($('btn-review'), true);
       if (ok) openMaps(url);
       else {   // copy na ho to manual copy wala box
         box.remove(); pendingUrl = url; const ta = $('manual-text'); ta.value = text; $('manual').style.display = 'flex'; ta.focus(); ta.select();
       }
-    }));
+      });
+    });
     box.appendChild(logo); box.appendChild(btn); document.body.appendChild(box);
   }
   function doReview() {
@@ -735,16 +738,9 @@
   if (openConnect) selectTab('connect');
   if (goHit) {
     selectTab('connect');
-    // go param URL se hata do, taaki reload par button screen dobara na aaye
-    try {
-      const q = new URLSearchParams(location.search);
-      q.delete('go');
-      const qs = q.toString().replace(/%2C/gi, ',');
-      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
-    } catch (e) {}
     $('branch-select').value = goHit.id;
     ddRefresh();
-    showCopyOpen(pickReview(goHit), goHit.review);
+    showCopyOpen(goHit);
   }
   window.addEventListener('pageshow', e => { if (e.persisted) { doneState = loadDone(); restoreDone(); renderBranches(); } });
 </script>
