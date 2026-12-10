@@ -286,6 +286,17 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+    /* ============ DIRECT REVIEW LINK ============
+     ?go=churu  -> us branch ka Google review page seedha khulega */
+  const goParam = norm(params.get('go'));
+  const goHit = goParam && BRANCHES.find(b =>
+    b.review && [b.id, b.name, ...b.alias].some(v => norm(v) === goParam)
+  );
+
+  if (goHit) {
+    location.replace(goHit.review);
+  }
+
   /* City chips (multi-select). `sel` is a Set; empty set = "All". Tapping All clears the set,
      tapping any other chip toggles it, and selecting every chip is the same as All. Returns a repaint function. */
   function makeChips(id, opts, sel, onChange) {
