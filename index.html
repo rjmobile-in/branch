@@ -646,6 +646,20 @@
 
   let pendingUrl = '';
   const openMaps = url => { location.href = url; };   // same tab, so the Maps app or the logged-in browser handles it
+  // ?go= link par auto-copy block ho jaye to sirf ek "Copy & Open" button dikhta hai
+  function showCopyOpen(text, url) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'primary'; btn.textContent = 'Copy & Open'; btn.style.maxWidth = '360px';
+    btn.addEventListener('click', () => copyText(text).then(ok => {
+      if (ok) openMaps(url);
+      else {   // tap ke baad bhi copy na ho to manual copy wala box
+        box.remove(); pendingUrl = url; const ta = $('manual-text'); ta.value = text; $('manual').style.display = 'flex'; ta.focus(); ta.select();
+      }
+    }));
+    box.appendChild(btn); document.body.appendChild(box);
+  }
   function doReview(target) {
     // target = branch object (?go= se). Button click par event aata hai, tab dropdown wali branch li jati hai.
     const el = $('btn-review'), branch = target && target.review ? target : BRANCHES.find(b => b.id === $('branch-select').value);
@@ -654,6 +668,7 @@
     copyText(text).then(ok => {
       setDone(el, true);
       if (ok) { showToast('Review copied. Paste it on Google Maps.'); setTimeout(() => openMaps(branch.review), 700); }
+      else if (target && target.review) showCopyOpen(text, branch.review);
       else {
         pendingUrl = branch.review; const ta = $('manual-text'); ta.value = text; $('manual').style.display = 'flex';
         ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch (e) {}
